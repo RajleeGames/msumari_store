@@ -1,0 +1,94 @@
+/*
+|--------------------------------------------------------------------------
+| SEARCHABLE PRODUCT DROPDOWNS
+|--------------------------------------------------------------------------
+| Adds a small search bar inside product dropdowns.
+| Uses the existing Msumari Store colors and styling.
+*/
+
+.mfp-product-search-box {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 4px 4px 8px;
+    margin-bottom: 3px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+}
+
+.mfp-product-search-input {
+    width: 100%;
+    height: 36px;
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text);
+    padding: 7px 10px;
+    outline: none;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 400;
+    transition:
+        border-color .14s,
+        box-shadow .14s;
+}
+
+.mfp-product-search-input::placeholder {
+    color: #a0a5ab;
+}
+
+.mfp-product-search-input:focus {
+    border-color: #6aa9a2;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, .07);
+}
+
+.mfp-product-search-input::-webkit-search-cancel-button {
+    cursor: pointer;
+}
+
+.mfp-product-search-empty {
+    padding: 13px 10px;
+    color: var(--muted);
+    font-size: 10.5px;
+    text-align: center;
+}
+
+.mfp-product-search-empty[hidden],
+.mfp-select-option[hidden] {
+    display: none !important;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Product dropdown with search
+|--------------------------------------------------------------------------
+*/
+
+.mfp-select.has-product-search .mfp-select-menu {
+    max-height: 280px;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Mobile
+|--------------------------------------------------------------------------
+*/
+
+@media (max-width: 620px) {
+    .mfp-product-search-input {
+        height: 40px;
+        font-size: 12px;
+        padding-left: 11px;
+        padding-right: 11px;
+    }
+
+    .mfp-product-search-box {
+        padding: 5px 5px 8px;
+    }
+
+    .mfp-select.has-product-search .mfp-select-menu {
+        max-height: 320px;
+    }
+}
