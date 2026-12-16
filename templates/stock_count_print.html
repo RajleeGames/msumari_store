@@ -1,0 +1,19 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ sheet_title }} | {{ shop.name }}</title><link rel="stylesheet" href="{% static 'core/app.css' %}?v=20261216-v12-4"></head>
+<body class="wl-count-print">
+<main class="wl-count-paper">
+  <nav class="wl-count-toolbar" aria-label="Print controls"><button type="button" onclick="window.print()">Print A4</button><label><input type="checkbox" id="wl-blind-count" onchange="document.body.classList.toggle('wl-count-blind',this.checked)"> Hide system quantities</label><span>A4 portrait · Black and white · Turn off browser headers and footers.</span></nav>
+  <table class="wl-count-table">
+    <colgroup>{% if guta %}<col style="width:6%"><col style="width:31%"><col style="width:17%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:12%">{% else %}<col style="width:6%"><col style="width:37%"><col style="width:13%"><col style="width:14%"><col style="width:15%"><col style="width:15%">{% endif %}</colgroup>
+    <thead>
+      <tr class="wl-count-heading"><th colspan="{% if guta %}7{% else %}6{% endif %}">
+        <div class="wl-count-brand">{{ shop.name|default:'Msumari JR Store' }}</div><h1>{{ sheet_title }}</h1>
+        <div class="wl-count-meta"><span>{{ reference }}{% if detail %} · {{ detail }}{% endif %}{% if closed %} · Closed trip{% endif %}</span><span>{% if count_date %}Count date: {{ count_date|date:'d M Y' }} · {% endif %}Printed: {{ printed_at|date:'d M Y H:i' }}</span></div>
+        <p>{{ sheet_note }}</p><div class="wl-count-fill">Counted by: ____________________ &nbsp;&nbsp; Location: ____________________ &nbsp;&nbsp; Items: {{ rows|length }}</div>
+      </th></tr>
+      <tr class="wl-count-columns"><th>No.</th><th>Product</th><th>Unit</th><th class="wl-count-num">{% if guta %}Loaded{% else %}System{% endif %}</th>{% if guta %}<th>Sold</th><th>Returned</th><th>Missing</th>{% else %}<th>Physical</th><th>Difference</th>{% endif %}</tr>
+    </thead>
+    <tbody>{% for row in rows %}<tr><td class="wl-count-num">{{ forloop.counter }}</td><td>{{ row.name }}<small>{{ row.category }}</small></td><td>{{ row.unit }}{% if guta %}<small>{{ row.conversion }} {{ row.base_unit }}</small>{% endif %}</td><td class="wl-count-num"><span class="wl-count-expected">{{ row.expected }}</span></td><td></td><td></td>{% if guta %}<td></td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if guta %}7{% else %}6{% endif %}">No products to count.</td></tr>{% endfor %}</tbody>
+  </table>
+  <section class="wl-count-sign"><p>Notes: __________________________________________________________________________</p><div><span>Counted by: _______________________</span><span>Verified by: _______________________</span></div><p>Signature: _________________________ &nbsp;&nbsp; Date: _________________________</p></section>
+</main></body></html>

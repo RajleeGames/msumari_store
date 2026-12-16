@@ -4,7 +4,12 @@ from . import base_unit_correction
 from . import expense_views
 from . import views, guta_views
 
+from . import stock_print
+
 urlpatterns = [
+    path('guta/<int:pk>/print-count/', stock_print.guta_count_print, name='guta_count_print'),
+    path('stocktakes/<int:pk>/print-count/', stock_print.stocktake_count_print, name='stocktake_count_print'),
+    path('stock/print-count/', stock_print.stock_count_print, name='stock_count_print'),
     path('products/<int:pk>/base-unit/', base_unit_correction.base_unit_edit, name='base_unit_edit'),
     path('guta/pricing/', pricing.guta_pricing, name='guta_pricing'),
     path('guta/<int:pk>/amend/', pricing.guta_amend, name='guta_amend'),

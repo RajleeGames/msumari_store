@@ -3544,3 +3544,38 @@ body.login-body.wl-login-v10{font-weight:400;background:#f8faf9}
 /* MSUMARI BASE UNIT V12 */
 .base-unit-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.base-unit-summary .guta-stat{padding:14px;min-width:0;display:grid;gap:5px}.base-unit-summary .guta-stat strong{font-size:18px;font-weight:550;overflow-wrap:anywhere}.base-unit-note{padding:12px 14px;border:1px solid var(--line,#dce6e3);border-radius:8px;background:#f4f8f7;color:var(--text,#233d39);font-size:12px;line-height:1.65}.base-unit-page .pricing-confirm{align-items:flex-start}.base-unit-page .pricing-confirm input{flex:none;margin-top:3px}.base-unit-page .pricing-confirm span{line-height:1.55}.base-unit-page .form-actions{flex-wrap:wrap}.base-unit-page .errorlist{color:#b42318;font-size:12px;margin:4px 0;padding-left:18px}.base-unit-edit-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.base-unit-edit-actions .btn{white-space:nowrap}
 @media(max-width:600px){.base-unit-summary{grid-template-columns:1fr}.base-unit-page .form-actions .btn{flex:1}}
+
+/* MSUMARI A4 COUNT SHEETS V12.4 */
+body.wl-count-print{display:block!important;margin:0!important;padding:0!important;min-height:0!important;background:#f2f2f2!important;color:#111!important;font:12px/1.35 Arial,sans-serif!important}
+.wl-count-print .wl-count-paper{display:block;width:min(210mm,100%);max-width:none;min-height:0;margin:18px auto;padding:10mm;background:#fff;box-sizing:border-box;box-shadow:0 1px 8px #0002;overflow:visible}
+.wl-count-print .wl-count-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 16px;padding:0 0 10px;border-bottom:1px solid #bbb;font-size:12px;color:#333}
+.wl-count-print .wl-count-toolbar button{background:#fff;color:#111;border:1px solid #777;border-radius:5px;padding:7px 14px;cursor:pointer;font:inherit}
+.wl-count-print .wl-count-toolbar label{display:flex;align-items:center;gap:5px;margin:0;font:inherit}
+.wl-count-print .wl-count-toolbar input{width:auto;height:auto;min-height:0}
+.wl-count-print .wl-count-table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:0;max-width:none;margin:0;color:#111;font:12px/1.3 Arial,sans-serif;background:#fff}
+.wl-count-print .wl-count-table th,.wl-count-print .wl-count-table td{border:1px solid #999;padding:5px 6px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;color:#111;background:#fff;font:inherit;position:static;text-transform:none;letter-spacing:normal}
+.wl-count-print .wl-count-table .wl-count-heading th{border:0;text-align:left;padding:0 0 10px;background:#fff}
+.wl-count-print .wl-count-brand{font-size:13px;font-weight:500;color:#111;margin-bottom:3px}
+.wl-count-print .wl-count-heading h1{font:500 22px/1.25 Arial,sans-serif;color:#111;margin:0 0 7px}
+.wl-count-print .wl-count-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:10px;color:#333}
+.wl-count-print .wl-count-heading p{font:11px/1.4 Arial,sans-serif;color:#333;margin:6px 0}
+.wl-count-print .wl-count-fill{font-size:11px;margin:8px 0 0}
+.wl-count-print .wl-count-columns th{font-weight:600;text-align:left;background:#fff;border-bottom:1.5px solid #333}
+.wl-count-print .wl-count-table tbody td{height:8mm}
+.wl-count-print .wl-count-table small{display:block;font-size:10px;color:#444;margin:1px 0 0}
+.wl-count-print .wl-count-table .wl-count-num{text-align:right;font-variant-numeric:tabular-nums}
+.wl-count-print.wl-count-blind .wl-count-expected{visibility:hidden}
+.wl-count-print .wl-count-sign{font-size:11px;color:#111;margin-top:12px;break-inside:avoid;page-break-inside:avoid}
+.wl-count-print .wl-count-sign p{margin:7px 0;color:#111}.wl-count-print .wl-count-sign div{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+@page wl-count-a4{size:A4 portrait;margin:11mm 10mm}
+@media print{
+ body.wl-count-print{page:wl-count-a4;width:auto!important;height:auto!important;overflow:visible!important;background:#fff!important}
+ .wl-count-print .wl-count-toolbar{display:none!important}
+ .wl-count-print .wl-count-paper{width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;overflow:visible!important;box-shadow:none!important;border:0!important;background:#fff!important}
+ .wl-count-print .wl-count-table{display:table!important;overflow:visible!important;break-inside:auto!important;page-break-inside:auto!important}
+ .wl-count-print .wl-count-table thead{display:table-header-group!important;position:static!important;break-inside:avoid}
+ .wl-count-print .wl-count-table tbody{display:table-row-group!important}
+ .wl-count-print .wl-count-table tr{display:table-row!important;break-inside:avoid;page-break-inside:avoid}
+ .wl-count-print .wl-count-table th,.wl-count-print .wl-count-table td{display:table-cell!important;position:static!important;box-shadow:none!important;background:#fff!important;color:#111!important}
+ .wl-count-print .wl-count-sign{break-inside:avoid;page-break-inside:avoid}
+}
