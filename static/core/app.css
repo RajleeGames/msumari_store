@@ -3579,3 +3579,13 @@ body.wl-count-print{display:block!important;margin:0!important;padding:0!importa
  .wl-count-print .wl-count-table th,.wl-count-print .wl-count-table td{display:table-cell!important;position:static!important;box-shadow:none!important;background:#fff!important;color:#111!important}
  .wl-count-print .wl-count-sign{break-inside:avoid;page-break-inside:avoid}
 }
+
+/* MSUMARI STOCK SEARCH V12.5 */
+.wl-stock-search{padding:14px 16px;margin:0 0 14px;min-width:0}
+.wl-stock-search-form{display:grid;grid-template-columns:minmax(170px,2fr) minmax(130px,1fr) auto;gap:12px;align-items:end}
+.wl-stock-search-form label{display:grid;gap:6px;min-width:0;font-size:12px;font-weight:500}
+.wl-stock-search-form .form-control{box-sizing:border-box;width:100%;min-width:0;font-size:13px}
+.wl-stock-search-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wl-stock-search-meta{margin:10px 0 0;color:var(--muted,#667570);font-size:12px;line-height:1.5}
+@media(max-width:750px){.wl-stock-search-form{grid-template-columns:1fr 1fr}.wl-stock-search-actions{grid-column:1/-1}}
+@media(max-width:480px){.wl-stock-search-form{grid-template-columns:1fr}.wl-stock-search{padding:12px}}

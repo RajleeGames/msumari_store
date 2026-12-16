@@ -1236,13 +1236,23 @@ def customer_payment_void(request,pk):
 
 @admin_required
 def stock(request):
+    from .stock_search import stock_filters
     products_qs = Product.objects.select_related('category').prefetch_related('batches')
+    products_qs, query, category = stock_filters(request, products_qs)
+    adjustments = StockAdjustment.objects.select_related('product', 'created_by')
+    batches = StockBatch.objects.select_related('product').filter(quantity_remaining_base__gt=0)
+    if query or category:
+        ids = products_qs.values('pk')
+        adjustments = adjustments.filter(product_id__in=ids)
+        batches = batches.filter(product_id__in=ids)
     return render(request, 'stock.html', {
         'products': products_qs,
-        'adjustments': StockAdjustment.objects.select_related('product', 'created_by')[:10],
-        'batches': StockBatch.objects.select_related('product').filter(
-            quantity_remaining_base__gt=0
-        ).order_by('received_at', 'id')[:100],
+        'adjustments': adjustments[:10],
+        'batches': batches.order_by('received_at', 'id')[:100],
+        'stock_q': query,
+        'stock_category': category,
+        'stock_categories': Category.objects.order_by('name'),
+        'stock_result_count': products_qs.count(),
     })
 
 
