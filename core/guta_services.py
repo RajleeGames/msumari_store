@@ -53,15 +53,16 @@ def start_trip(vehicle, driver, opening_float, notes, user):
 @transaction.atomic
 def load_stock(trip_id, unit_id, quantity):
     trip = locked_trip(trip_id)
-    unit = ProductUnit.objects.get(pk=unit_id, is_active=True, product__is_active=True)
-    product = Product.objects.select_for_update().get(pk=unit.product_id, is_active=True)
+    product_id = ProductUnit.objects.values_list("product_id", flat=True).get(pk=unit_id)
+    product = Product.objects.select_for_update().get(pk=product_id, is_active=True)
+    unit = ProductUnit.objects.select_for_update().get(pk=unit_id, product=product, is_active=True)
     qty = number(quantity, 3, positive=True)
     base_qty = number(qty * unit.conversion_to_base, 3, positive=True)
     batches = list(StockBatch.objects.select_for_update().filter(product=product, quantity_remaining_base__gt=0).order_by('received_at','id'))
     available = sum((b.quantity_remaining_base for b in batches), ZERO)
     if available < base_qty:
         raise ValidationError(f'Insufficient stock: {product.name}. Available in shop: {compact(available, 3)} {product.base_unit}. Requested: {compact(base_qty, 3)} {product.base_unit}. Reduce the quantity or receive stock first.')
-    load = GutaLoad.objects.create(trip=trip, product=product, unit_label=unit.symbol, conversion=unit.conversion_to_base, quantity=qty, base_quantity=base_qty)
+    load = GutaLoad.objects.create(trip=trip, product=product, unit_label=unit.symbol, conversion=unit.conversion_to_base, quantity=qty, base_quantity=base_qty, selling_price_snapshot=unit.effective_guta_price)
     remaining = base_qty
     for batch in batches:
         if remaining == 0:
@@ -105,6 +106,10 @@ def close_trip(trip_id, rows, cash, mobile, bank, counted, reason, user):
         missing = load.quantity - sold - returned
         missing_reason = label(row.get('reason'),240,required=missing > 0)
         amount = number(row['amount'])
+        suggested = money(sold * load.selling_price_snapshot) if load.selling_price_snapshot is not None else None
+        if suggested is not None and amount != suggested and not str(row.get('price_reason') or '').strip():
+            raise ValidationError(f'{load.product.name}: enter a reason for the difference from the saved Guta selling price.')
+        load.price_override_reason = label(row.get('price_reason'), 240, required=False)
         if not sold and amount:
             raise ValidationError(f'{load.product.name}: cannot record sales money without sold stock.')
         if sold and not amount:
@@ -136,7 +141,7 @@ def close_trip(trip_id, rows, cash, mobile, bank, counted, reason, user):
         load.sold_quantity, load.returned_quantity, load.missing_quantity = sold, returned, missing
         load.sales_amount, load.cost_total, load.loss_cost = amount, money(raw_cost), money(raw_loss)
         load.missing_reason = missing_reason
-        load.save(update_fields=['sold_quantity','returned_quantity','missing_quantity','sales_amount','cost_total','loss_cost','missing_reason'])
+        load.save(update_fields=['sold_quantity','returned_quantity','missing_quantity','sales_amount','cost_total','loss_cost','missing_reason','price_override_reason'])
         revenue += amount
         cogs += load.cost_total
         loss += load.loss_cost

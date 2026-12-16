@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% load guta_numbers %}
+{% block page_title %}Correct base unit{% endblock %}
+{% block content %}
+<div class="pricing-page base-unit-page">
+  <div class="page-head"><div><h1>Correct base unit</h1><p>{{ product.name }} · {{ product.category.name }}</p></div><div class="head-actions"><a class="btn btn-secondary" href="{% url 'product_edit' product.pk %}">Back to product</a></div></div>
+  <div class="base-unit-summary"><section class="card guta-stat"><span>Current base unit</span><strong>{{ product.get_base_unit_display }}</strong></section><section class="card guta-stat"><span>Shop quantity</span><strong>{{ product.stock_qty|guta_qty }}</strong><em>{{ product.base_unit }}</em></section><section class="card guta-stat"><span>Shop stock value</span><strong>{{ product.stock_value|guta_money }}</strong><em>TZS</em></section></div>
+  <section class="card pricing-edit section-gap"><div class="card-head"><div><h2>Unit correction</h2><p>Change the recorded label without changing stock quantities or costs.</p></div></div>
+    <form method="post" class="form-body" novalidate>{% csrf_token %}{{ form.token }}{{ form.non_field_errors }}{{ form.token.errors }}
+      <div class="base-unit-note">Example: stock was recorded as 10 PCS, but those 10 entries actually represented 10 cartons. Correcting the label is safe only when the existing numbers already represent cartons. If 10 individual pieces must become a fraction of a carton, do not use this correction. Historical screens that use the product's current base-unit label will show the corrected label.</div>
+      <div class="pricing-grid"><label>Current base unit<input class="form-control" value="{{ product.get_base_unit_display }}" readonly></label><label>{{ form.base_unit.label }}{{ form.base_unit }}{{ form.base_unit.errors }}</label></div>
+      <label>Reason{{ form.reason }}{{ form.reason.errors }}</label>
+      {% if has_history or units %}<label class="pricing-confirm">{{ form.same_quantity }}<span>{{ form.same_quantity.label }}</span></label>{{ form.same_quantity.errors }}{% endif %}
+      <label class="pricing-confirm">{{ form.confirm }}<span>{{ form.confirm.label }}</span></label>{{ form.confirm.errors }}
+      <div class="form-actions"><a class="btn btn-secondary" href="{% url 'product_edit' product.pk %}">Cancel</a><button class="btn btn-primary" type="submit">Save correction</button></div>
+    </form>
+  </section>
+  <section class="card section-gap"><div class="card-head"><div><h2>Existing selling units</h2><p>Review each conversion separately after correcting the base label.</p></div></div><div class="table-wrap"><table><thead><tr><th>Unit</th><th>Base conversion</th><th>Shop price</th><th>Guta price</th><th>Action</th></tr></thead><tbody>{% for u in units %}<tr><td>{{ u.name }} · {{ u.symbol }}{% if not u.is_active %}<small class="cell-sub">Archived</small>{% endif %}</td><td>{{ u.conversion_to_base|guta_qty }} {{ product.base_unit }}</td><td>{{ u.selling_price|guta_money }}</td><td>{{ u.effective_guta_price|guta_money }}</td><td><a class="btn btn-secondary btn-sm" href="{% url 'unit_update' u.pk %}">Review unit</a></td></tr>{% empty %}<tr><td colspan="5" class="empty">No selling units.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="card section-gap"><div class="card-head"><h2>Correction history</h2></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Previous</th><th>Corrected</th><th>Reason</th><th>Administrator</th></tr></thead><tbody>{% for a in audits %}<tr><td>{{ a.created_at|date:'d M Y H:i' }}</td><td>{{ a.old_values.base_unit }}</td><td>{{ a.new_values.base_unit }}</td><td>{{ a.reason }}</td><td>{{ a.changed_by.username }}</td></tr>{% empty %}<tr><td colspan="5" class="empty">No corrections yet.</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{% endblock %}

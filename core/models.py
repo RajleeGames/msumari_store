@@ -108,6 +108,10 @@ class ProductUnit(models.Model):
     symbol=models.CharField(max_length=20)
     conversion_to_base=models.DecimalField(max_digits=14,decimal_places=3,validators=[MinValueValidator(Decimal('0.001'))])
     selling_price=models.DecimalField(max_digits=14,decimal_places=2,validators=[MinValueValidator(ZERO)])
+    guta_selling_price=models.DecimalField(max_digits=14,decimal_places=2,null=True,blank=True,validators=[MinValueValidator(ZERO)])
+    @property
+    def effective_guta_price(self):
+        return self.selling_price if self.guta_selling_price is None else self.guta_selling_price
     is_default=models.BooleanField(default=False)
     is_active=models.BooleanField(default=True)
     class Meta: unique_together=('product','name'); ordering=['product__name','conversion_to_base']
@@ -475,3 +479,4 @@ class PersonalReceivablePayment(models.Model):
 
 # GUTA OPERATIONS UPGRADE 2026-12-16
 from .guta_models import GutaTrip, GutaLoad, GutaAllocation, GutaExpense, BuyingPriceCorrection
+from .guta_models import PricingAudit

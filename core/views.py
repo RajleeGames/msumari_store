@@ -86,6 +86,7 @@ def _user_has_history(user):
         user.guta_trips_closed.exists(),
         user.guta_expenses_recorded.exists(),
         user.buying_price_corrections.exists(),
+        user.pricing_audits.exists(),
     ])
 
 
@@ -779,6 +780,9 @@ def product_edit(request, pk):
         or product.saleitem_set.exists()
         or product.purchaseitem_set.exists()
         or product.adjustments.exists()
+        or product.selling_units.exists()
+        or product.guta_loads.exists()
+        or product.stocktake_lines.exists()
     )
 
     # ---------------------------------------------------------
@@ -793,8 +797,8 @@ def product_edit(request, pk):
     if has_history:
         form.fields['base_unit'].disabled = True
         form.fields['base_unit'].help_text = (
-            'Base unit is locked because this product already '
-            'has stock or transaction history.'
+            'Use Correct base unit to review this product because it already '
+            'has units, stock or transaction history.'
         )
 
     # ---------------------------------------------------------
@@ -933,7 +937,7 @@ def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     has_history = (
         product.batches.exists() or product.saleitem_set.exists() or
-        product.purchaseitem_set.exists() or product.adjustments.exists()
+        product.purchaseitem_set.exists() or product.adjustments.exists() or product.pricing_audits.exists()
     )
     if has_history:
         product.is_active = False

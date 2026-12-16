@@ -3,7 +3,7 @@
 {% block body_class %}guta-clean-page{% endblock %}
 {% block content %}
 <div class="guta-page">
-<div class="page-head"><div><h1>Guta sales</h1><p>Mobile stock, daily collections and vehicle performance.</p></div><div class="head-actions"><a class="btn btn-secondary" href="{% url 'expenses' %}?source=guta">Guta expenses</a><a class="btn btn-secondary" href="?start={{ today }}&amp;end={{ today }}">Today</a><a class="btn btn-secondary" href="?start={{ month_start }}&amp;end={{ today }}">This month</a>{% if is_admin %}<a class="btn btn-secondary" href="{% url 'guta_export' %}?start={{ start }}&amp;end={{ end }}&amp;vehicle={{ vehicle|urlencode }}">Export CSV</a>{% endif %}</div></div>
+<div class="page-head"><div><h1>Guta sales</h1><p>Mobile stock, daily collections and vehicle performance.</p></div><div class="head-actions"><a class="btn btn-secondary" href="{% url 'expenses' %}?source=guta">Guta expenses</a><a class="btn btn-secondary" href="?start={{ today }}&amp;end={{ today }}">Today</a><a class="btn btn-secondary" href="?start={{ month_start }}&amp;end={{ today }}">This month</a>{% if is_admin %}<a class="btn btn-primary" href="{% url 'guta_pricing' %}">Product pricing</a><a class="btn btn-secondary" href="{% url 'guta_export' %}?start={{ start }}&amp;end={{ end }}&amp;vehicle={{ vehicle|urlencode }}">Export CSV</a>{% endif %}</div></div>
 <section class="card guta-pad"><form class="guta-filter" method="get"><label>From<input class="form-control" type="date" name="start" value="{{ start }}"></label><label>To<input class="form-control" type="date" name="end" value="{{ end }}"></label><label>Vehicle<select class="form-control" name="vehicle" data-native-select="1"><option value="">All vehicles</option>{% for v in vehicles %}<option {% if vehicle == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label><button class="btn btn-primary">Apply</button></form></section>
 <div class="guta-summary section-gap guta-kpis">
 <div class="card guta-stat"><span>Guta sales</span><strong>{{ totals.revenue|guta_money }} <small>TZS</small></strong><em>Closed trips only</em></div>
@@ -20,4 +20,4 @@
 </div>
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'core/guta.js' %}?v=20261216-v6" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'core/guta.js' %}?v=20261216-v12" defer></script>{% endblock %}

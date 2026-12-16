@@ -41,10 +41,12 @@
       feedback.classList.toggle('guta-warning', over || invalidPrecision);
       quantity.setCustomValidity(over ? 'Insufficient stock in shop.' : invalidPrecision ? 'Quantity is too precise for this stock unit.' : '');
       loadButton.disabled = !selected || over || invalidPrecision || qty <= 0;
+      id('gutaUnitPrice').textContent = selected ? `${fmt(n(option.dataset.price))} TZS / ${option.dataset.unit}` : '—';
+      id('gutaLoadValue').textContent = selected ? `Estimated load value: ${fmt(cents(qty*n(option.dataset.price))/100)} TZS` : 'Select a product';
     };
     const showUnit = () => {
       const option = unit.selectedOptions[0];
-      id('gutaUnitInfo').textContent = option?.value ? `Shop available: ${option.dataset.available} · Selling price: ${option.dataset.price} TZS per selected unit` : 'Search by product name or unit.';
+      id('gutaUnitInfo').textContent = option?.value ? `Shop available: ${option.dataset.available} · Guta price: ${fmt(n(option.dataset.price))} TZS per selected unit` : 'Search by product name or unit.';
       checkStock();
     };
     unit.addEventListener('change', showUnit);
@@ -76,6 +78,10 @@
       const sold = row.querySelector('[data-sold]');
       const returned = row.querySelector('[data-returned]');
       const amount = row.querySelector('[data-amount]');
+      const priceReason = row.querySelector('[data-price-reason]');
+      const hasPrice = row.dataset.savedPrice !== '';
+      const suggested = cents(n(sold.value)*n(row.dataset.savedPrice));
+      priceReason.required = hasPrice && sold.value !== '' && amount.value !== '' && cents(amount.value)!==suggested;
       const missing = Math.round((n(row.dataset.gutaLoad)-n(sold.value)-n(returned.value))*1000)/1000;
       const pending = sold.value === '' || returned.value === '';
       row.querySelector('[data-missing]').textContent = pending ? 'Pending' : missing < 0 ? 'Over loaded' : qfmt(missing);
@@ -101,7 +107,16 @@
     id('gutaCashStatus').textContent = counted==='' ? 'Count the cash at closing to calculate a difference.' : difference===0 ? 'Cash matches the expected amount.' : difference<0 ? 'Cash shortage. Enter a reason before closing.' : 'Cash surplus. Enter a reason before closing.';
     form.elements.variance_reason.required = counted!=='' && difference!==0;
   }
-  form.addEventListener('input', refresh);
+  form.addEventListener('input', event => {
+    if (event.target.matches('[data-sold]')) {
+      const row = event.target.closest('[data-guta-load]');
+      if (row.dataset.savedPrice !== '') {
+        const amount = row.querySelector('[data-amount]');
+        amount.value = event.target.value === '' ? '' : String(cents(n(event.target.value)*n(row.dataset.savedPrice))/100);
+      }
+    }
+    refresh();
+  });
   form.addEventListener('submit', e => {if (!window.confirm('Close this Guta trip? This will finalize sales and return unsold goods to shop stock.')) e.preventDefault();});
   refresh();
 })();

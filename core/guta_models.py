@@ -50,6 +50,8 @@ class GutaLoad(models.Model):
     sold_quantity = models.DecimalField(max_digits=14, decimal_places=3, default=0)
     returned_quantity = models.DecimalField(max_digits=14, decimal_places=3, default=0)
     missing_quantity = models.DecimalField(max_digits=14, decimal_places=3, default=0)
+    selling_price_snapshot = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    price_override_reason = models.CharField(max_length=240, blank=True)
     sales_amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     cost_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     loss_cost = models.DecimalField(max_digits=14, decimal_places=2, default=0)
@@ -97,3 +99,17 @@ class BuyingPriceCorrection(models.Model):
         ordering = ['-created_at', '-id']
 
 
+
+
+class PricingAudit(models.Model):
+    kind = models.CharField(max_length=30)
+    product = models.ForeignKey('core.Product', on_delete=models.PROTECT, null=True, blank=True, related_name='pricing_audits')
+    trip = models.ForeignKey('core.GutaTrip', on_delete=models.PROTECT, null=True, blank=True, related_name='pricing_audits')
+    old_values = models.JSONField(default=dict)
+    new_values = models.JSONField(default=dict)
+    reason = models.CharField(max_length=240)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='pricing_audits')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']

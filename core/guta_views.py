@@ -113,7 +113,7 @@ def guta_detail(request, pk):
                 remove_expense(pk,expense.pk)
                 messages.success(request,'Expense removed before closing.')
             elif action == 'close':
-                rows = {l.pk: {k:request.POST.get(f'{k}_{l.pk}') for k in ('sold','returned','amount','reason')} for l in trip.loads.all()}
+                rows = {l.pk: {k:request.POST.get(f'{k}_{l.pk}') for k in ('sold','returned','amount','reason','price_reason')} for l in trip.loads.all()}
                 close_trip(pk, rows, request.POST.get('cash'),request.POST.get('mobile'),request.POST.get('bank'),request.POST.get('counted'),request.POST.get('variance_reason'),request.user)
                 messages.success(request,'Trip closed. Returned stock restored and daily sales recorded.')
             else:
@@ -135,6 +135,7 @@ def _trip_page(request,trip,posted=None):
         l.input_returned = posted.get(f'returned_{l.pk}','0') if posted is not None else ''
         l.input_amount = posted.get(f'amount_{l.pk}','0') if posted is not None else ''
         l.input_reason = posted.get(f'reason_{l.pk}','') if posted is not None else ''
+        l.input_price_reason = posted.get(f'price_reason_{l.pk}','') if posted is not None else ''
     units=ProductUnit.objects.filter(is_active=True,product__is_active=True).select_related('product').annotate(shop_available=Sum('product__batches__quantity_remaining_base')).order_by('product__name','conversion_to_base')
     for unit in units:
         unit.shop_available = unit.shop_available or Decimal('0')

@@ -1,8 +1,13 @@
 from django.urls import path
+from . import pricing
+from . import base_unit_correction
 from . import expense_views
 from . import views, guta_views
 
 urlpatterns = [
+    path('products/<int:pk>/base-unit/', base_unit_correction.base_unit_edit, name='base_unit_edit'),
+    path('guta/pricing/', pricing.guta_pricing, name='guta_pricing'),
+    path('guta/<int:pk>/amend/', pricing.guta_amend, name='guta_amend'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('', views.dashboard, name='dashboard'),
@@ -16,8 +21,8 @@ urlpatterns = [
     path('products/<int:pk>/toggle/', views.product_toggle, name='product_toggle'),
     path('products/<int:pk>/delete/', views.product_delete, name='product_delete'),
 
-    path('units/<int:pk>/update/', views.unit_update, name='unit_update'),
-    path('units/<int:pk>/delete/', views.unit_delete, name='unit_delete'),
+    path('units/<int:pk>/update/', pricing.unit_edit, name='unit_update'),
+    path('units/<int:pk>/delete/', pricing.archive_unit, name='unit_delete'),
 
     path('categories/add/', views.category_create, name='category_create'),
     path('categories/<int:pk>/update/', views.category_update, name='category_update'),
