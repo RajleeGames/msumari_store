@@ -6,9 +6,9 @@
 <div class="page-head dashboard-head">
   <div>
     <h1>Business overview</h1>
-    <p>Sales, profit, expenses, stock and activity for the selected period.</p>
+    <p>Shop sales, profit, expenses, stock and activity for the selected period. Guta performance is separate.</p>
   </div>
-  <div class="head-actions">
+  <div class="head-actions"><a class="btn btn-secondary" href="{% url 'guta_home' %}?start={{ filter_start }}&amp;end={{ filter_end }}">Guta Sales</a>
     <a class="btn btn-secondary" href="{% url 'purchases' %}">Purchases</a>
     <a class="btn btn-primary" href="{% url 'pos' %}">New sale</a>
   </div>

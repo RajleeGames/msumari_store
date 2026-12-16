@@ -223,9 +223,10 @@ class PurchaseMetaForm(CleanModelForm):
 class ShopSettingsForm(CleanModelForm):
     class Meta:
         model = ShopSettings
-        fields = ['name', 'logo', 'phone', 'address', 'receipt_footer', 'currency', 'low_stock_default']
+        fields = ['name', 'logo', 'login_background', 'phone', 'address', 'receipt_footer', 'currency', 'low_stock_default']
         widgets = {
             'logo': forms.FileInput(attrs={'accept': 'image/*'}),
+            'login_background': forms.ClearableFileInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
             'low_stock_default': forms.NumberInput(attrs={'step': 'any', 'inputmode': 'decimal'}),
         }
 

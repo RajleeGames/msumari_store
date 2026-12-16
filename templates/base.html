@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}{{ shop.name }}{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'core/app.css' %}?v=18">
-<link rel="stylesheet" href="{% static 'core/product_select_search.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'core/app.css' %}?v=20261216-v10">
+<link rel="stylesheet" href="{% static 'core/product_select_search.css' %}?v=20261216-v10">
 </head>
 <body class="app-body {% block body_class %}{% endblock %}">
 <div class="mfp-page-loader" id="mfpPageLoader" aria-hidden="true">
@@ -71,6 +71,9 @@
         </div>
 
         {# Inventory: cashiers can access Stocktake; other inventory pages remain admin-only. #}
+        {% if request.user.profile.role == 'admin' or request.user.profile.role == 'cashier' or request.user.is_superuser %}
+        <a href="{% url 'guta_home' %}" title="Guta sales" class="nav-item nav-direct {% if 'guta' in request.resolver_match.url_name %}active{% endif %}"><span class="ico guta-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16V6h11v10M14 9h4l3 4v3h-2M7 16h8M3 16h1"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></span><span class="nav-label">Guta Sales</span></a>
+        {% endif %}
         <div class="nav-group {% if 'product' in request.resolver_match.url_name or 'stock' in request.resolver_match.url_name or 'purchase' in request.resolver_match.url_name or 'stocktake' in request.resolver_match.url_name %}open active-group{% endif %}" data-nav-group="inventory">
           <button class="nav-group-toggle" type="button" aria-expanded="{% if 'product' in request.resolver_match.url_name or 'stock' in request.resolver_match.url_name or 'purchase' in request.resolver_match.url_name or 'stocktake' in request.resolver_match.url_name %}true{% else %}false{% endif %}" title="Inventory">
             <span class="ico" data-icon="products"></span>
@@ -213,7 +216,7 @@
 {% block scripts %}{% endblock %}
 
 
-<script src="{% static 'core/app.js' %}?v=19"></script>
-<script src="{% static 'core/product_select_search.js' %}?v=1"></script>
+<script src="{% static 'core/app.js' %}?v=20261216-v10"></script>
+<script src="{% static 'core/product_select_search.js' %}?v=20261216-v10"></script>
 </body>
 </html>

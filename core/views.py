@@ -82,6 +82,10 @@ def _user_has_history(user):
 
         user.personal_receivables_created.exists(),
         user.personal_receivable_payments_received.exists(),
+        user.guta_trips_opened.exists(),
+        user.guta_trips_closed.exists(),
+        user.guta_expenses_recorded.exists(),
+        user.buying_price_corrections.exists(),
     ])
 
 
@@ -1271,11 +1275,12 @@ def opening_stock(request):
 
 @admin_required
 @require_POST
+@transaction.atomic
 def opening_batch_delete(request, pk):
-    batch = get_object_or_404(StockBatch, pk=pk, source='OPENING', purchase_item__isnull=True)
+    batch = get_object_or_404(StockBatch.objects.select_for_update(), pk=pk, source='OPENING', purchase_item__isnull=True)
     if (batch.reference or '').startswith('Adjustment:'):
         messages.error(request, 'Adjustment stock cannot be deleted here. Create a correcting stock adjustment instead.')
-    elif batch.sale_allocations.exists() or batch.quantity_remaining_base != batch.quantity_received_base:
+    elif batch.sale_allocations.exists() or batch.guta_allocations.exists() or batch.buying_price_corrections.exists() or batch.quantity_remaining_base != batch.quantity_received_base:
         messages.error(request, 'This opening batch has already been used, so it cannot be deleted. Use a stock adjustment instead.')
     else:
         product_name = batch.product.name
@@ -1366,18 +1371,19 @@ def purchase_edit(request, pk):
 
 @admin_required
 @require_POST
+@transaction.atomic
 def purchase_delete(request, pk):
-    purchase = get_object_or_404(Purchase.objects.prefetch_related('items__batch'), pk=pk)
+    purchase = get_object_or_404(Purchase.objects.select_for_update().prefetch_related('items__batch'), pk=pk)
     batches = []
     safe = True
     for item in purchase.items.all():
         try:
-            batch = item.batch
+            batch = StockBatch.objects.select_for_update().get(pk=item.batch.pk)
         except StockBatch.DoesNotExist:
             batch = None
         if batch:
             batches.append(batch)
-            if batch.quantity_remaining_base != batch.quantity_received_base or batch.sale_allocations.exists():
+            if batch.quantity_remaining_base != batch.quantity_received_base or batch.sale_allocations.exists() or batch.guta_allocations.exists() or batch.buying_price_corrections.exists():
                 safe = False
                 break
     if not safe:
@@ -1764,7 +1770,7 @@ def backup_download(request):
 @admin_required
 def users(request):
     return render(request, 'users.html', {
-        'users': User.objects.select_related('profile').order_by('username')
+        'users': User.objects.filter(is_superuser=False).select_related('profile').order_by('username')
     })
 
 
@@ -1780,7 +1786,7 @@ def user_create(request):
 
 @admin_required
 def user_edit(request, pk):
-    target = get_object_or_404(User.objects.select_related('profile'), pk=pk)
+    target = get_object_or_404(User.objects.select_related('profile'), pk=pk, is_superuser=False)
     form = UserEditForm(request.POST or None, instance=target)
     if request.method == 'POST' and form.is_valid():
         becoming_inactive = not form.cleaned_data['is_active']
@@ -1803,7 +1809,7 @@ def user_edit(request, pk):
 @admin_required
 @require_POST
 def user_toggle(request, pk):
-    target = get_object_or_404(User, pk=pk)
+    target = get_object_or_404(User, pk=pk, is_superuser=False)
     if target == request.user:
         messages.error(request, 'You cannot disable your own account.')
     elif target.is_active and _is_admin_user(target) and _active_admin_count() <= 1:
@@ -1818,7 +1824,7 @@ def user_toggle(request, pk):
 @admin_required
 @require_POST
 def user_delete(request, pk):
-    target = get_object_or_404(User, pk=pk)
+    target = get_object_or_404(User, pk=pk, is_superuser=False)
     if target == request.user:
         messages.error(request, 'You cannot delete your own account.')
         return redirect('users')

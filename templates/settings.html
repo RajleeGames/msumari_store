@@ -26,6 +26,19 @@
 
     <div class="form-divider"></div>
 
+    <div class="settings-login-photo">
+      <div class="settings-login-photo-preview" id="loginBackgroundPreview">
+        {% if shop.login_background %}<img src="{{ shop.login_background.url }}" alt="Current login photograph">{% else %}<span>No custom photo</span>{% endif %}
+      </div>
+      <div>
+        <h2>Login background</h2>
+        <p>Upload your own real store photograph. JPG, PNG or WebP, up to 8 MB. A landscape photo works well; the login page fills the left panel automatically.</p>
+        {{ form.login_background }}
+        {% if form.login_background.errors %}<div class="field-error">{{ form.login_background.errors|striptags }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="form-divider"></div>
+
     <div class="form-grid two">
       <label>Business name{{ form.name }}</label>
       <label>Phone{{ form.phone }}</label>

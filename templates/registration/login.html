@@ -3,99 +3,58 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Sign in{% if shop.name %} · {{ shop.name }}{% endif %}</title>
-  <link rel="stylesheet" href="{% static 'core/app.css' %}?v=18">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · {{ shop.name|default:'Msumari JR Store' }}</title>
+  {% if shop.logo %}<link rel="icon" href="{{ shop.logo.url }}">{% endif %}
+  <link rel="stylesheet" href="{% static 'core/app.css' %}?v=20261216-v10">
 </head>
-<body class="login-body">
-
+<body class="login-body wl-login-v9 wl-login-v10">
   <div class="mfp-page-loader" id="mfpPageLoader" aria-hidden="true">
     <div class="mfp-loader-content" role="status" aria-live="polite">
       <div class="mfp-loader-symbol" aria-hidden="true">
         <span class="mfp-loader-ring"></span>
-        {% if shop.logo %}
-          <span class="mfp-loader-logo"><img src="{{ shop.logo.url }}" alt=""></span>
-        {% else %}
-          <span class="mfp-loader-fallback">MF</span>
-        {% endif %}
+        {% if shop.logo %}<span class="mfp-loader-logo"><img src="{{ shop.logo.url }}" alt=""></span>{% endif %}
       </div>
       <span class="mfp-loader-text" id="mfpPageLoaderText">Signing in…</span>
     </div>
   </div>
-
-  <main class="login-card">
-    <div class="login-brand">
-      {% if shop.logo %}
-        <span class="login-logo"><img src="{{ shop.logo.url }}" alt="{{ shop.name }} logo"></span>
-      {% else %}
-        <span class="login-fallback">KAH</span>
-      {% endif %}
-
-      <div class="login-shop-copy">
-        <span class="login-shop-name">{{ shop.name|default:"Mega Fish Point" }}</span>
-        <span class="login-shop-sub">Sales &amp; Stock Management</span>
-      </div>
-    </div>
-
-    <div class="login-heading">
-      <h1>Sign in</h1>
-      <p>Enter your account details to continue.</p>
-    </div>
-
-    {% if messages %}
-      <div class="login-messages">
-        {% for message in messages %}
-          <div class="alert {{ message.tags }}">{{ message }}</div>
-        {% endfor %}
-      </div>
-    {% endif %}
-
-    <form method="post" class="login-form" autocomplete="on" data-loading-message="Signing in…">
-      {% csrf_token %}
-
-      <label>
-        <span>Username</span>
-        <input
-          class="form-control"
-          type="text"
-          name="username"
-          autocomplete="username"
-          required
-          autofocus
-          placeholder="Enter username"
-        >
-      </label>
-
-      <label>
-        <span>Password</span>
-        <div class="password-wrap">
-          <input
-            class="form-control"
-            type="password"
-            name="password"
-            id="loginPassword"
-            autocomplete="current-password"
-            required
-            placeholder="Enter password"
-          >
-          <button
-            type="button"
-            class="password-toggle"
-            data-password-toggle="loginPassword"
-          >Show</button>
+  <main class="wl-login-shell">
+    <aside class="wl-login-hero" aria-label="Store overview">
+      {% if shop.login_background %}<img class="wl-login-photo" src="{{ shop.login_background.url }}" alt="" fetchpriority="high">{% endif %}
+      <div class="wl-hero-copy">
+        <span class="wl-hero-kicker">Store management system</span>
+        <h2>Manage your store with confidence</h2>
+        <p>Sales, inventory and daily operations in one place.</p>
+        <div class="wl-hero-features">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-7H6M9 20h.01M18 20h.01"/></svg>Point of sale</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5Zm-9 5 9 5 9-5M12 13v8M7.5 5.5l9 5"/></svg>Inventory</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v11H3zM15 10h4l3 4v3h-3M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>Guta sales</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4M12 16V8M16 16V5"/></svg>Reports</span>
         </div>
-      </label>
-
-      <button
-        class="btn btn-primary btn-block login-submit"
-        type="submit"
-        data-loading-label="Signing in…"
-      >Sign in</button>
-    </form>
-
-    <div class="login-footer">{{ shop.name|default:"Mega Fish Point" }}</div>
+      </div>
+    </aside>
+    <section class="wl-login-right" aria-labelledby="signin-title">
+      <div class="wl-login-panel">
+        <header class="wl-login-brand">
+          {% if shop.logo %}<img class="wl-shop-logo" src="{{ shop.logo.url }}" alt="{{ shop.name }} logo">{% endif %}
+          <div class="wl-shop-name">{{ shop.name|default:'Msumari JR Store' }}</div>
+          <span>POS &amp; Inventory System</span>
+        </header>
+        <div class="wl-login-heading"><h1 id="signin-title">Welcome back</h1><p>Sign in to your account to continue.</p></div>
+        {% if messages %}<div class="wl-login-messages" role="status">{% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+        <form method="post" class="wl-login-form" autocomplete="on" data-loading-message="Signing in…">
+          {% csrf_token %}
+          <label for="loginUsername">Username</label>
+          <div class="wl-login-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><input type="text" id="loginUsername" name="username" autocomplete="username" placeholder="Enter username" required></div>
+          <label for="loginPassword">Password</label>
+          <div class="wl-login-field wl-password-field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Enter password" required><button type="button" class="wl-password-toggle" data-password-toggle="loginPassword" aria-controls="loginPassword">Show</button></div>
+          <button type="submit" class="wl-signin" data-loading-label="Signing in…">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="wl-login-help">Forgot your password? Contact <a href="tel:+255780850748">0780 850 748</a></p>
+        <footer class="wl-login-credit">Powered by <a href="https://worldlinksecurity.co.tz/">WorldLink Security Systems</a></footer>
+      </div>
+    </section>
   </main>
-
-  <script src="{% static 'core/app.js' %}?v=18"></script>
+  <script src="{% static 'core/app.js' %}?v=20261216-v10" defer></script>
 </body>
 </html>

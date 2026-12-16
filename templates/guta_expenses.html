@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% load guta_numbers %}
+{% block page_title %}Expenses{% endblock %}
+{% block content %}
+<div class="expense-page">
+<div class="page-head"><div><h1>Expenses</h1><p>Record and review vehicle expenses without duplicating shop expenses.</p></div><div class="head-actions"><a class="btn btn-secondary" href="{% url 'guta_home' %}">Guta Sales</a></div></div>
+<nav class="expense-tabs" aria-label="Expense type"><a class="expense-tab{% if source != 'guta' %} active{% endif %}" href="{% url 'expenses' %}" {% if source != 'guta' %}aria-current="page"{% endif %}>Shop expenses</a><a class="expense-tab{% if source == 'guta' %} active{% endif %}" href="{% url 'expenses' %}?source=guta" {% if source == 'guta' %}aria-current="page"{% endif %}>Guta expenses</a></nav>
+<div class="expense-summary">
+  <div class="card expense-stat"><span>Today</span><strong>{{ today_total|guta_money }} <small>TZS</small></strong></div>
+  <div class="card expense-stat"><span>This month</span><strong>{{ month_total|guta_money }} <small>TZS</small></strong></div>
+  <div class="card expense-stat"><span>Filtered total</span><strong>{{ filtered_total|guta_money }} <small>TZS</small></strong><small>{{ page_obj.paginator.count }} records</small></div>
+</div>
+<details class="card expense-add section-gap" {% if posted %}open{% endif %}>
+<summary><span><strong>Add Guta expense</strong><small>Assign the cost to an open vehicle trip</small></span><span class="btn btn-primary expense-expand">+ Add expense</span></summary>
+{% if open_trips %}<form method="post" action="{% url 'expenses' %}?source=guta" class="form-body expense-panel">{% csrf_token %}
+<div class="expense-fields expense-guta-fields">
+<label>Open trip<select class="form-control" name="trip" data-native-select="1" required><option value="">Choose vehicle / trip</option>{% for t in open_trips %}<option value="{{ t.pk }}" {% if posted.trip == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.vehicle }} · {{ t.driver }} · {{ t.reference }}</option>{% endfor %}</select></label>
+<label>Description<input class="form-control" name="description" maxlength="180" required placeholder="e.g. Fuel" value="{{ posted.description }}"></label>
+<label>Amount (TZS)<input class="form-control" name="amount" type="number" min="0.01" step="0.01" required value="{{ posted.amount }}" placeholder="0"></label></div>
+<div class="form-actions"><button class="btn btn-primary" type="submit">Save Guta expense</button></div></form>
+{% else %}<div class="expense-panel"><p class="muted-text">Open a Guta trip before recording expenses.</p><a class="btn btn-secondary btn-sm" href="{% url 'guta_home' %}">Open a trip</a></div>{% endif %}</details>
+<section class="card section-gap expense-history"><div class="card-head"><div><h2>Guta expense history</h2><p>Includes open and closed trips, filtered by trip date. Closed-trip expenses are locked.</p></div></div>
+<div class="expense-panel expense-filter-panel"><div class="expense-quick"><a class="btn btn-ghost btn-sm{% if quick == 'today' %} is-active{% endif %}" href="?source=guta&amp;start={{ today }}&amp;end={{ today }}">Today</a><a class="btn btn-ghost btn-sm{% if quick == 'month' %} is-active{% endif %}" href="?source=guta&amp;start={{ month_start }}&amp;end={{ today }}">This month</a><a class="btn btn-ghost btn-sm{% if quick == 'all' %} is-active{% endif %}" href="?source=guta">All time</a></div>
+<form method="get" class="expense-filters"><input type="hidden" name="source" value="guta"><label>Search<input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Description, driver or user"></label>
+<label>Vehicle<select class="form-control" name="vehicle" data-native-select="1"><option value="">All vehicles</option>{% for v in vehicles %}<option {% if vehicle == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>From<input class="form-control" type="date" name="start" value="{{ start }}"></label><label>To<input class="form-control" type="date" name="end" value="{{ end }}"></label><div class="expense-filter-actions"><button class="btn btn-primary">Filter</button><a class="btn btn-ghost" href="?source=guta">Reset</a></div></form></div>
+<div class="expense-result-strip"><span>{{ period_label }} · {{ page_obj.paginator.count }} matching records</span><strong>Total: {{ filtered_total|guta_money }} TZS</strong></div>
+<div class="table-wrap"><table class="expense-table"><thead><tr><th>Trip date</th><th>Vehicle / driver</th><th>Description</th><th class="align-right">Amount (TZS)</th><th>Recorded by</th><th>Status</th><th class="align-right">Action</th></tr></thead><tbody>
+{% for e in expenses %}<tr><td class="expense-nowrap">{{ e.trip.trip_date|date:'d M Y' }}</td><td>{{ e.trip.vehicle }}<small class="cell-sub">{{ e.trip.driver }} · {{ e.trip.reference }}</small></td><td class="table-primary">{{ e.description }}</td><td class="align-right expense-amount">{{ e.amount|guta_money }}</td><td>{{ e.recorded_by.username }}</td><td>{% if e.trip.closed_at %}<span class="badge completed">Closed</span>{% else %}<span class="badge low">Open</span>{% endif %}</td><td class="align-right"><a class="btn btn-secondary btn-sm" href="{% url 'guta_detail' e.trip_id %}">View trip</a></td></tr>{% empty %}<tr><td colspan="7" class="empty">No Guta expenses match these filters.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="expense-pagination"><small>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</small><div class="head-actions">{% if page_obj.has_previous %}<a class="btn btn-secondary btn-sm" href="?{{ query }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}<small>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>{% if page_obj.has_next %}<a class="btn btn-secondary btn-sm" href="?{{ query }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></div>
+</section></div>{% endblock %}

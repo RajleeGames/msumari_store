@@ -1,5 +1,6 @@
 from django.urls import path
-from . import views
+from . import expense_views
+from . import views, guta_views
 
 urlpatterns = [
     path('login/', views.login_view, name='login'),
@@ -23,6 +24,13 @@ urlpatterns = [
     path('categories/<int:pk>/delete/', views.category_delete, name='category_delete'),
 
     path('stock/', views.stock, name='stock'),
+    # GUTA OPERATIONS UPGRADE 2026-12-16
+    path('stock/cost-review/', guta_views.cost_review_list, name='cost_review_list'),
+    path('stock/product/<int:pk>/', guta_views.stock_detail, name='stock_detail'),
+    path('stock/batch/<int:pk>/cost/', guta_views.stock_batch_cost_edit, name='stock_batch_cost_edit'),
+    path('guta/', guta_views.guta_home, name='guta_home'),
+    path('guta/export/', guta_views.guta_export, name='guta_export'),
+    path('guta/<int:pk>/', guta_views.guta_detail, name='guta_detail'),
     path('stock/opening/', views.opening_stock, name='opening_stock'),
     path('stock/opening/<int:pk>/delete/', views.opening_batch_delete, name='opening_batch_delete'),
     path('stock/adjust/', views.stock_adjust, name='stock_adjust'),
@@ -72,8 +80,8 @@ path(
     path('data-tools/export-all/', views.export_all_zip, name='export_all_zip'),
     path('data-tools/backup/', views.backup_download, name='backup_download'),
 
-    path('expenses/', views.expenses, name='expenses'),
-    path('expenses/<int:pk>/edit/', views.expense_edit, name='expense_edit'),
+    path('expenses/', expense_views.expenses, name='expenses'),
+    path('expenses/<int:pk>/edit/', expense_views.expense_edit, name='expense_edit'),
     path('expenses/<int:pk>/delete/', views.expense_delete, name='expense_delete'),
 
     path('reports/', views.reports, name='reports'),

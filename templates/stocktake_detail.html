@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% load mfp %}
 {% block page_title %}{{ stocktake.reference }}{% endblock %}
 {% block content %}
+<p class="muted-text">Count physical shop stock only. Goods on open Guta trips have already been reserved and must not be counted again.</p>
 <div class="page-head stocktake-head">
   <div><h1>{{ stocktake.reference }}</h1><p>{{ stocktake.count_date|date:'d M Y' }} · {{ stocktake.get_status_display }} · Started by {{ stocktake.created_by.get_full_name|default:stocktake.created_by.username }}</p></div>
   <div class="head-actions"><a class="btn btn-secondary" href="{% url 'stocktakes' %}">All stocktakes</a>{% if stocktake.status == 'posted' %}<a class="btn btn-secondary" href="{% url 'stock' %}">Current stock</a>{% endif %}</div>

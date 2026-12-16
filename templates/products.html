@@ -25,14 +25,14 @@
       <tbody>
         {% for p in products %}
         <tr>
-          <td><span class="table-primary">{{ p.name }}</span><small class="cell-sub">Base: {{ p.base_unit }}</small></td>
+          <td><a class="table-primary guta-product-link" href="{% url 'stock_detail' p.pk %}">{{ p.name }}</a><small class="cell-sub">Base: {{ p.base_unit }}</small></td>
           <td>{{ p.category.name }}</td>
           <td>{{ p.stock_qty|qty }} {{ p.base_unit }}</td>
           <td><div class="unit-tags">{% for u in p.selling_units.all %}<span class="{% if not u.is_active %}muted-tag{% endif %}">{{ u.name }} · {{ u.selling_price|money }}</span>{% empty %}<span class="warn-text">No selling unit</span>{% endfor %}</div></td>
           <td><span class="badge {% if p.is_active %}completed{% else %}voided{% endif %}">{% if p.is_active %}Active{% else %}Archived{% endif %}</span></td>
           <td>
             <div class="row-actions">
-              <a class="btn btn-secondary btn-sm" href="{% url 'product_edit' p.id %}">Edit</a>
+              <a class="btn btn-secondary btn-sm" href="{% url 'stock_detail' p.id %}">Details</a><a class="btn btn-secondary btn-sm" href="{% url 'product_edit' p.id %}">Edit</a>
               <form method="post" action="{% url 'product_toggle' p.id %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% if p.is_active %}Archive{% else %}Activate{% endif %}</button></form>
               <button class="btn btn-danger-soft btn-sm" type="button"
                       data-confirm-url="{% url 'product_delete' p.id %}"

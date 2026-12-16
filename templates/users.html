@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block page_title %}Users{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Users</h1><p>Manage Admin and Cashier accounts without losing transaction history.</p></div><a class="btn btn-primary" href="{% url 'user_create' %}">Add user</a></div>
+<div class="page-head"><div><h1>Users</h1><p>Manage Admin and Cashier accounts. System-level accounts are managed separately.</p></div><a class="btn btn-primary" href="{% url 'user_create' %}">Add user</a></div>
 <section class="card"><div class="table-wrap"><table><thead><tr><th>User</th><th>Name</th><th>Role</th><th>Status</th><th class="align-right">Actions</th></tr></thead><tbody>
 {% for u in users %}
 <tr>

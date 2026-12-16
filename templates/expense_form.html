@@ -1,14 +1,8 @@
 {% extends 'base.html' %}
 {% block page_title %}Edit Expense{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Edit expense</h1><p>Correct the expense details without creating another record.</p></div><a class="btn btn-secondary" href="{% url 'expenses' %}">Back</a></div>
-<section class="card form-card">
-  <form method="post" class="form-body">{% csrf_token %}
-    <label>Category{{ form.category }}</label>
-    <label>Description{{ form.description }}</label>
-    <label>Amount{{ form.amount }}</label>
-    <label>Date{{ form.expense_date }}</label>
-    <div class="form-actions"><a class="btn btn-secondary" href="{% url 'expenses' %}">Cancel</a><button class="btn btn-primary">Save changes</button></div>
-  </form>
-</section>
+<div class="expense-page"><div class="page-head"><div><h1>Edit expense</h1><p>Correct the existing record.</p></div><a class="btn btn-secondary" href="{% url 'expenses' %}">Back to expenses</a></div>
+<section class="card expense-edit"><form method="post" class="form-body expense-panel">{% csrf_token %}{{ form.non_field_errors }}
+<div class="expense-fields"><label>Category{{ form.category }}{{ form.category.errors }}</label><label>Description{{ form.description }}{{ form.description.errors }}</label><label>Amount (TZS){{ form.amount }}{{ form.amount.errors }}</label><label>Date{{ form.expense_date }}{{ form.expense_date.errors }}</label></div>
+<div class="form-actions"><a class="btn btn-secondary" href="{% url 'expenses' %}">Cancel</a><button class="btn btn-primary" type="submit">Save changes</button></div></form></section></div>
 {% endblock %}

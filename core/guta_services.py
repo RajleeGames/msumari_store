@@ -1,0 +1,193 @@
+"""Guta consignment stock and cash reconciliation. All amounts are TZS."""
+from decimal import Decimal, InvalidOperation
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import F, Sum
+from django.utils import timezone
+from .models import Product, ProductUnit, StockBatch
+from .guta_models import GutaTrip, GutaLoad, GutaAllocation, GutaExpense, BuyingPriceCorrection
+from .services import money
+from .templatetags.guta_numbers import compact
+
+ZERO = Decimal('0')
+
+
+def number(value, places=2, digits=14, positive=False):
+    try:
+        d = Decimal(str(value).strip().replace(',', ''))
+        if not d.is_finite() or d < 0 or (positive and d == 0):
+            raise ValueError
+        if d >= Decimal(10) ** (digits - places) or d != d.quantize(Decimal(1).scaleb(-places)):
+            raise ValueError
+        return d
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValidationError(f'Enter a valid {"positive" if positive else "non-negative"} number (maximum {places} decimal places).')
+
+
+def label(value, size, required=True):
+    s = str(value or '').strip()
+    if (required and not s) or len(s) > size:
+        raise ValidationError(f'Enter a valid description (maximum {size} characters).')
+    return s
+
+
+def total(qs, field):
+    return qs.aggregate(v=Sum(field))['v'] or ZERO
+
+
+def locked_trip(pk):
+    trip = GutaTrip.objects.select_for_update().get(pk=pk)
+    if trip.closed_at is not None:
+        raise ValidationError('This Guta trip is already closed. Its history is locked.')
+    return trip
+
+
+@transaction.atomic
+def start_trip(vehicle, driver, opening_float, notes, user):
+    vehicle = label(vehicle, 80).upper()
+    if GutaTrip.objects.filter(vehicle=vehicle, closed_at__isnull=True).exists():
+        raise ValidationError('This vehicle already has an open trip. Close that trip first.')
+    return GutaTrip.objects.create(vehicle=vehicle, driver=label(driver,120), opening_float=number(opening_float), notes=label(notes,240,False), opened_by=user)
+
+
+@transaction.atomic
+def load_stock(trip_id, unit_id, quantity):
+    trip = locked_trip(trip_id)
+    unit = ProductUnit.objects.get(pk=unit_id, is_active=True, product__is_active=True)
+    product = Product.objects.select_for_update().get(pk=unit.product_id, is_active=True)
+    qty = number(quantity, 3, positive=True)
+    base_qty = number(qty * unit.conversion_to_base, 3, positive=True)
+    batches = list(StockBatch.objects.select_for_update().filter(product=product, quantity_remaining_base__gt=0).order_by('received_at','id'))
+    available = sum((b.quantity_remaining_base for b in batches), ZERO)
+    if available < base_qty:
+        raise ValidationError(f'Insufficient stock: {product.name}. Available in shop: {compact(available, 3)} {product.base_unit}. Requested: {compact(base_qty, 3)} {product.base_unit}. Reduce the quantity or receive stock first.')
+    load = GutaLoad.objects.create(trip=trip, product=product, unit_label=unit.symbol, conversion=unit.conversion_to_base, quantity=qty, base_quantity=base_qty)
+    remaining = base_qty
+    for batch in batches:
+        if remaining == 0:
+            break
+        take = min(remaining, batch.quantity_remaining_base)
+        # Guarded update avoids overwriting concurrent changes.
+        if StockBatch.objects.filter(pk=batch.pk, quantity_remaining_base__gte=take).update(quantity_remaining_base=F('quantity_remaining_base')-take) != 1:
+            raise ValidationError('Stock changed. Reload and try again.')
+        GutaAllocation.objects.create(load=load, batch=batch, quantity_base=take, unit_cost_base=batch.unit_cost_base)
+        remaining -= take
+    return load
+
+
+@transaction.atomic
+def add_expense(trip_id, description, amount, user):
+    trip = locked_trip(trip_id)
+    return GutaExpense.objects.create(trip=trip, description=label(description,180), amount=number(amount,positive=True), recorded_by=user)
+
+
+@transaction.atomic
+def remove_expense(trip_id, expense_id):
+    trip = locked_trip(trip_id)
+    trip.expenses.get(pk=expense_id).delete()
+
+
+@transaction.atomic
+def close_trip(trip_id, rows, cash, mobile, bank, counted, reason, user):
+    trip = locked_trip(trip_id)
+    loads = list(trip.loads.select_related('product').order_by('id'))
+    if set(rows) != {load.pk for load in loads}:
+        raise ValidationError('Enter sold and returned quantities for every load.')
+    revenue = cogs = loss = ZERO
+    # Lock products in a stable order before restoring their batches.
+    list(Product.objects.select_for_update().filter(pk__in={l.product_id for l in loads}).order_by('pk'))
+    for load in loads:
+        row = rows[load.pk]
+        sold = number(row['sold'],3)
+        returned = number(row['returned'],3)
+        if sold + returned > load.quantity:
+            raise ValidationError(f'{load.product.name}: sold plus returned cannot exceed loaded quantity.')
+        missing = load.quantity - sold - returned
+        missing_reason = label(row.get('reason'),240,required=missing > 0)
+        amount = number(row['amount'])
+        if not sold and amount:
+            raise ValidationError(f'{load.product.name}: cannot record sales money without sold stock.')
+        if sold and not amount:
+            raise ValidationError(f'{load.product.name}: enter its actual sales amount.')
+        sold_base = number(sold * load.conversion,3)
+        returned_base = number(returned * load.conversion,3)
+        missing_base = number(missing * load.conversion,3)
+        left_sold, left_missing, left_returned = sold_base, missing_base, returned_base
+        raw_cost = raw_loss = ZERO
+        # Sold stock consumes oldest reserved stock, followed by documented losses;
+        # unsold stock is restored to its original FIFO batch, not a new batch.
+        for allocation in load.allocations.select_for_update().order_by('id'):
+            sold_part = min(left_sold, allocation.quantity_base)
+            left_sold -= sold_part
+            loss_part = min(left_missing, allocation.quantity_base - sold_part)
+            left_missing -= loss_part
+            back = allocation.quantity_base - sold_part - loss_part
+            left_returned -= back
+            if back:
+                StockBatch.objects.filter(pk=allocation.batch_id).update(quantity_remaining_base=F('quantity_remaining_base')+back)
+            allocation.sold_base = sold_part
+            allocation.returned_base = back
+            allocation.missing_base = loss_part
+            allocation.save(update_fields=['sold_base','returned_base','missing_base'])
+            raw_cost += sold_part * allocation.unit_cost_base
+            raw_loss += loss_part * allocation.unit_cost_base
+        if left_sold or left_missing or left_returned:
+            raise ValidationError('Stock allocations do not reconcile. Contact the administrator.')
+        load.sold_quantity, load.returned_quantity, load.missing_quantity = sold, returned, missing
+        load.sales_amount, load.cost_total, load.loss_cost = amount, money(raw_cost), money(raw_loss)
+        load.missing_reason = missing_reason
+        load.save(update_fields=['sold_quantity','returned_quantity','missing_quantity','sales_amount','cost_total','loss_cost','missing_reason'])
+        revenue += amount
+        cogs += load.cost_total
+        loss += load.loss_cost
+    cash, mobile, bank, counted = (number(v) for v in (cash,mobile,bank,counted))
+    if cash + mobile + bank != revenue:
+        raise ValidationError('Cash + mobile money + bank must equal total product sales.')
+    expenses = total(trip.expenses, 'amount')
+    expected = trip.opening_float + cash - expenses
+    if expected < 0:
+        raise ValidationError('Cash expenses exceed the opening float and cash sales. Check amounts.')
+    difference = counted - expected
+    reason = label(reason,240,required=difference != 0)
+    # Validate totals against storage precision before committing.
+    for amount in (revenue,cogs,loss,expenses,expected,abs(difference)):
+        number(amount)
+    trip.cash_sales, trip.mobile_sales, trip.bank_sales = cash, mobile, bank
+    trip.revenue, trip.cogs, trip.loss_cost, trip.expenses_total = revenue,cogs,loss,expenses
+    trip.expected_cash, trip.counted_cash, trip.cash_difference = expected,counted,difference
+    trip.variance_reason, trip.closed_by, trip.closed_at = reason,user,timezone.now()
+    trip.save()
+    return trip
+
+
+def can_correct(batch):
+    return (batch.quantity_remaining_base == batch.quantity_received_base and not batch.sale_allocations.exists() and not batch.guta_allocations.exists())
+
+
+@transaction.atomic
+def correct_buying_price(batch_id, raw_price, reason, user):
+    batch = StockBatch.objects.select_for_update().get(pk=batch_id)
+    if not can_correct(batch):
+        raise ValidationError('This FIFO batch has stock usage or Guta history. Its historical buying price is locked.')
+    reason = label(reason,240)
+    old = batch.unit_cost_base
+    if batch.purchase_item_id:
+        item = batch.purchase_item
+        price = number(raw_price)
+        total_cost = number(money(item.quantity * price))
+        new_cost = (total_cost/item.base_quantity).quantize(Decimal('0.000001')) if item.base_quantity else ZERO
+        number(new_cost,6,18)
+        item.cost_per_unit, item.total_cost, item.unit_cost_base = price,total_cost,new_cost
+        item.save(update_fields=['cost_per_unit','total_cost','unit_cost_base'])
+    else:
+        new_cost = number(raw_price,6,18)
+    batch.unit_cost_base = new_cost
+    batch.save(update_fields=['unit_cost_base'])
+    BuyingPriceCorrection.objects.create(batch=batch, old_cost_base=old, new_cost_base=new_cost, reason=reason, changed_by=user)
+    return batch
+
+
+def trip_totals(qs):
+    sums = {f: total(qs, f) for f in ('revenue','cogs','loss_cost','expenses_total','cash_sales','mobile_sales','bank_sales','counted_cash','cash_difference')}
+    sums['net'] = sums['revenue'] - sums['cogs'] - sums['loss_cost'] - sums['expenses_total']
+    return sums

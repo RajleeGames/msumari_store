@@ -4,6 +4,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
+from .login_image import validate_login_background
 
 ZERO = Decimal('0')
 
@@ -11,6 +12,7 @@ class ShopSettings(models.Model):
     name = models.CharField(max_length=120, default='Mega Fish Point')
     phone = models.CharField(max_length=50, blank=True)
     logo = models.FileField(upload_to='branding/', blank=True, null=True)
+    login_background = models.ImageField(upload_to='branding/login/', blank=True, null=True, validators=[validate_login_background])
     address = models.CharField(max_length=180, blank=True)
     receipt_footer = models.CharField(max_length=180, default='Asante kwa kununua Mega Fish Point.')
     currency = models.CharField(max_length=10, default='TZS')
@@ -470,3 +472,6 @@ class PersonalReceivablePayment(models.Model):
 
     def __str__(self):
         return f'{self.receivable.name} - {self.amount}'
+
+# GUTA OPERATIONS UPGRADE 2026-12-16
+from .guta_models import GutaTrip, GutaLoad, GutaAllocation, GutaExpense, BuyingPriceCorrection

@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     new MutationObserver(render).observe(select,{childList:true,subtree:true,attributes:true});
     render();
   }
-  $$('select.form-control').forEach(enhanceSelect);
+  $$('select.form-control:not([data-native-select])').forEach(enhanceSelect);
   document.addEventListener('click',()=>closeSelects());
 
   /* Modals */
