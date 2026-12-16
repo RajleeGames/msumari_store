@@ -72,6 +72,22 @@
       window.addEventListener('scroll', position, true);
     }
   }
+  // Multiply decimal strings without floating-point rounding at half cents.
+  function suggestedCents(sold, price) {
+    const scaled = (value, digits) => {
+      const match = String(value).match(/^(\d*)(?:\.(\d*))?$/);
+      if (!match || (match[2] || '').length > digits) return null;
+      return BigInt((match[1] || '0') + (match[2] || '').padEnd(digits, '0'));
+    };
+    const qty = scaled(sold, 3), unit = scaled(price, 2);
+    return qty === null || unit === null ? cents(n(sold)*n(price)) : Number((qty*unit+500n)/1000n);
+  }
+  function autoAmount(row, overwrite = false) {
+    const sold = row.querySelector('[data-sold]');
+    const amount = row.querySelector('[data-amount]');
+    if (row.dataset.savedPrice === '' || (!overwrite && amount.value !== '')) return;
+    amount.value = sold.value === '' ? '' : String(suggestedCents(sold.value, row.dataset.savedPrice)/100);
+  }
   function refresh() {
     let sales = 0;
     for (const row of form.querySelectorAll('[data-guta-load]')) {
@@ -80,7 +96,7 @@
       const amount = row.querySelector('[data-amount]');
       const priceReason = row.querySelector('[data-price-reason]');
       const hasPrice = row.dataset.savedPrice !== '';
-      const suggested = cents(n(sold.value)*n(row.dataset.savedPrice));
+      const suggested = suggestedCents(sold.value,row.dataset.savedPrice);
       priceReason.required = hasPrice && sold.value !== '' && amount.value !== '' && cents(amount.value)!==suggested;
       const missing = Math.round((n(row.dataset.gutaLoad)-n(sold.value)-n(returned.value))*1000)/1000;
       const pending = sold.value === '' || returned.value === '';
@@ -88,7 +104,7 @@
       row.classList.toggle('guta-row-warning', !pending && missing !== 0);
       row.querySelector('[data-reason]').required = !pending && missing > 0;
       returned.setCustomValidity(!pending && missing < 0 ? 'Sold and returned quantities exceed the loaded quantity.' : '');
-      amount.setCustomValidity(n(sold.value)>0 && cents(amount.value)===0 ? 'Enter the actual sales total.' : n(sold.value)===0 && cents(amount.value)>0 ? 'Enter the sold quantity for this sale.' : '');
+      amount.setCustomValidity(n(sold.value)>0 && amount.value!=='' && cents(amount.value)===0 ? 'Enter the actual sales total.' : n(sold.value)===0 && cents(amount.value)>0 ? 'Enter the sold quantity for this sale.' : '');
       sales += cents(amount.value);
     }
     const cash = cents(form.elements.cash.value);
@@ -110,12 +126,35 @@
   form.addEventListener('input', event => {
     if (event.target.matches('[data-sold]')) {
       const row = event.target.closest('[data-guta-load]');
+      autoAmount(row, true);
+    } else if (event.target.matches('[data-amount]') && event.target.value === '') {
+      // Leaving a blank value requests automatic pricing; the server also handles this.
+      const row = event.target.closest('[data-guta-load]');
       if (row.dataset.savedPrice !== '') {
-        const amount = row.querySelector('[data-amount]');
-        amount.value = event.target.value === '' ? '' : String(cents(n(event.target.value)*n(row.dataset.savedPrice))/100);
+        event.target.setCustomValidity('');
       }
     }
     refresh();
+  });
+  form.addEventListener('focusout', event => {
+    if (event.target.matches('[data-amount]')) { autoAmount(event.target.closest('[data-guta-load]')); refresh(); }
+  });
+  for (const row of form.querySelectorAll('[data-guta-load]')) autoAmount(row);
+  form.addEventListener('click', e => {
+    const button = e.target.closest('[data-remove-load]');
+    if (!button) return;
+    const row = button.closest('[data-guta-load]');
+    if (n(row.querySelector('[data-sold]').value) > 0 || n(row.querySelector('[data-amount]').value) > 0) {
+      window.alert('This row has sales entered. Reconcile it instead of removing it.'); return;
+    }
+    const reason = window.prompt('Remove this mistaken load? Confirm all goods are back in the shop and none were sold or lost. Enter the reason (maximum 240 characters):');
+    if (reason === null || !reason.trim() || reason.trim().length > 240) return;
+    id('gutaRemoveReason').value = reason.trim();
+    id('gutaRemoveLoadId').value = button.value;
+    id('gutaRemoveLoadId').disabled = false;
+    // Only this explicit cancellation bypasses the incomplete closing form validation.
+    form.querySelectorAll('[data-remove-load]').forEach(b => b.disabled = true);
+    HTMLFormElement.prototype.submit.call(form);
   });
   form.addEventListener('submit', e => {if (!window.confirm('Close this Guta trip? This will finalize sales and return unsold goods to shop stock.')) e.preventDefault();});
   refresh();

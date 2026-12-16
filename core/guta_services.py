@@ -1,11 +1,11 @@
 """Guta consignment stock and cash reconciliation. All amounts are TZS."""
 from decimal import Decimal, InvalidOperation
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 from .models import Product, ProductUnit, StockBatch
-from .guta_models import GutaTrip, GutaLoad, GutaAllocation, GutaExpense, BuyingPriceCorrection
+from .guta_models import GutaTrip, GutaLoad, GutaAllocation, GutaExpense, BuyingPriceCorrection, PricingAudit
 from .services import money
 from .templatetags.guta_numbers import compact
 
@@ -89,6 +89,56 @@ def remove_expense(trip_id, expense_id):
 
 
 @transaction.atomic
+def remove_load(trip_id, load_id, reason, user):
+    """Cancel an erroneous open load, restore exact FIFO reservations and audit it."""
+    if not (user.is_authenticated and (user.is_superuser or getattr(getattr(user, 'profile', None), 'role', '') in ('admin', 'cashier'))):
+        raise PermissionDenied
+    reason = label(reason, 240)
+    trip = locked_trip(trip_id)
+    try:
+        load = trip.loads.select_for_update().get(pk=load_id)
+    except GutaLoad.DoesNotExist:
+        raise ValidationError('This load is no longer available in this trip. Reload and try again.')
+    Product.objects.select_for_update().get(pk=load.product_id)
+    allocations = list(load.allocations.select_for_update().order_by('id'))
+    if any((load.sold_quantity, load.returned_quantity, load.missing_quantity, load.sales_amount, load.cost_total, load.loss_cost)) or any(a.sold_base or a.returned_base or a.missing_base for a in allocations):
+        raise ValidationError('This load already has recorded activity. Reconcile it instead.')
+    if not allocations or any(a.quantity_base <= 0 for a in allocations) or sum((a.quantity_base for a in allocations), ZERO) != load.base_quantity:
+        raise ValidationError('The reserved stock does not match this load. Contact the administrator.')
+    batches = {b.pk: b for b in StockBatch.objects.select_for_update().filter(pk__in={a.batch_id for a in allocations}).order_by('pk')}
+    restored = {}
+    for a in allocations:
+        batch = batches.get(a.batch_id)
+        if batch is None or batch.product_id != load.product_id:
+            raise ValidationError('The original stock batch is invalid. Contact the administrator.')
+        restored[a.batch_id] = restored.get(a.batch_id, ZERO) + a.quantity_base
+    for batch_id, quantity in restored.items():
+        batch = batches[batch_id]
+        number(batch.quantity_remaining_base + quantity, 3)
+        if StockBatch.objects.filter(pk=batch_id).update(quantity_remaining_base=F('quantity_remaining_base')+quantity) != 1:
+            raise ValidationError('Stock changed. Reload and try again.')
+    PricingAudit.objects.create(kind='guta_load_removed', product_id=load.product_id, trip=trip, changed_by=user, reason=reason,
+        old_values={'load_id': load.pk, 'product': load.product.name, 'unit': load.unit_label, 'quantity': str(load.quantity), 'base_quantity': str(load.base_quantity), 'conversion': str(load.conversion), 'selling_price': None if load.selling_price_snapshot is None else str(load.selling_price_snapshot), 'allocations': [{'batch_id': a.batch_id, 'quantity_base': str(a.quantity_base), 'unit_cost_base': str(a.unit_cost_base)} for a in allocations]},
+        new_values={'status': 'removed', 'restored_base': str(load.base_quantity)})
+    load.allocations.all().delete()
+    load.delete()
+    return trip
+
+
+def reconciliation_price(load):
+    """Old open loads may predate price snapshots. Never guess a different unit."""
+    if load.selling_price_snapshot is not None:
+        return load.selling_price_snapshot
+    if load.trip.closed_at is not None:
+        return None
+    matches = list(ProductUnit.objects.filter(
+        product_id=load.product_id, is_active=True,
+        symbol__iexact=load.unit_label, conversion_to_base=load.conversion,
+    ).order_by('pk')[:2])
+    return matches[0].effective_guta_price if len(matches) == 1 else None
+
+
+@transaction.atomic
 def close_trip(trip_id, rows, cash, mobile, bank, counted, reason, user):
     trip = locked_trip(trip_id)
     loads = list(trip.loads.select_related('product').order_by('id'))
@@ -105,8 +155,18 @@ def close_trip(trip_id, rows, cash, mobile, bank, counted, reason, user):
             raise ValidationError(f'{load.product.name}: sold plus returned cannot exceed loaded quantity.')
         missing = load.quantity - sold - returned
         missing_reason = label(row.get('reason'),240,required=missing > 0)
-        amount = number(row['amount'])
-        suggested = money(sold * load.selling_price_snapshot) if load.selling_price_snapshot is not None else None
+        price = reconciliation_price(load)
+        suggested = money(sold * price) if price is not None else None
+        raw_amount = row.get('amount')
+        if raw_amount is None or str(raw_amount).strip() == '':
+            if suggested is None and sold:
+                raise ValidationError(f'{load.product.name}: no matching price is available. Enter the actual sales amount.')
+            amount = number(suggested if suggested is not None else ZERO)
+        else:
+            amount = number(raw_amount)
+        # Freeze the resolved legacy price only when the trip closes successfully.
+        if load.selling_price_snapshot is None and price is not None:
+            load.selling_price_snapshot = price
         if suggested is not None and amount != suggested and not str(row.get('price_reason') or '').strip():
             raise ValidationError(f'{load.product.name}: enter a reason for the difference from the saved Guta selling price.')
         load.price_override_reason = label(row.get('price_reason'), 240, required=False)
@@ -141,7 +201,7 @@ def close_trip(trip_id, rows, cash, mobile, bank, counted, reason, user):
         load.sold_quantity, load.returned_quantity, load.missing_quantity = sold, returned, missing
         load.sales_amount, load.cost_total, load.loss_cost = amount, money(raw_cost), money(raw_loss)
         load.missing_reason = missing_reason
-        load.save(update_fields=['sold_quantity','returned_quantity','missing_quantity','sales_amount','cost_total','loss_cost','missing_reason','price_override_reason'])
+        load.save(update_fields=['sold_quantity','returned_quantity','missing_quantity','sales_amount','cost_total','loss_cost','missing_reason','price_override_reason','selling_price_snapshot'])
         revenue += amount
         cogs += load.cost_total
         loss += load.loss_cost

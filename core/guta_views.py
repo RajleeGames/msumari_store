@@ -17,7 +17,7 @@ from .templatetags.guta_numbers import compact
 from .models import Product, ProductUnit, StockBatch, Sale, Expense, SaleItem
 from . import cost_review
 from .guta_models import GutaTrip, GutaLoad, GutaExpense
-from .guta_services import (start_trip, load_stock, add_expense, remove_expense, close_trip, correct_buying_price, can_correct, total, trip_totals)
+from .guta_services import (start_trip, load_stock, add_expense, remove_expense, close_trip, correct_buying_price, can_correct, total, trip_totals, reconciliation_price, remove_load, number)
 
 
 def _error(request, exc):
@@ -100,7 +100,16 @@ def guta_detail(request, pk):
     if request.method == 'POST':
         try:
             action = request.POST.get('action')
-            if action == 'load':
+            if action == 'close' and 'remove_load_id' in request.POST:
+                load_id = int(request.POST.get('remove_load_id'))
+                # The same form carries unsaved reconciliation entries. Do not discard a row with sales entered.
+                if any(number(request.POST.get(f'{key}_{load_id}') or '0', places) for key, places in (('sold', 3), ('amount', 2))):
+                    raise ValidationError('This row has sales entered. Reconcile it instead of removing it.')
+                remove_load(pk, load_id, request.POST.get('remove_reason'), request.user)
+                messages.success(request, 'Load removed and all reserved goods restored to shop stock.')
+                trip.refresh_from_db()
+                return _trip_page(request, trip, request.POST)
+            elif action == 'load':
                 load = load_stock(pk, request.POST.get('unit'), request.POST.get('quantity'))
                 messages.success(request, f'{compact(load.quantity, 3)} {load.unit_label} of {load.product.name} transferred to Guta. Unsold goods return to shop stock when the trip is closed.')
             elif action == 'expense':
@@ -131,16 +140,17 @@ def guta_detail(request, pk):
 def _trip_page(request,trip,posted=None):
     loads=list(trip.loads.select_related('product'))
     for l in loads:
+        l.reconciliation_price = reconciliation_price(l) if not trip.closed_at else l.selling_price_snapshot
         l.input_sold = posted.get(f'sold_{l.pk}','0') if posted is not None else ''
         l.input_returned = posted.get(f'returned_{l.pk}','0') if posted is not None else ''
-        l.input_amount = posted.get(f'amount_{l.pk}','0') if posted is not None else ''
+        l.input_amount = posted.get(f'amount_{l.pk}','') if posted is not None else ''
         l.input_reason = posted.get(f'reason_{l.pk}','') if posted is not None else ''
         l.input_price_reason = posted.get(f'price_reason_{l.pk}','') if posted is not None else ''
     units=ProductUnit.objects.filter(is_active=True,product__is_active=True).select_related('product').annotate(shop_available=Sum('product__batches__quantity_remaining_base')).order_by('product__name','conversion_to_base')
     for unit in units:
         unit.shop_available = unit.shop_available or Decimal('0')
         unit.max_load = (unit.shop_available / unit.conversion_to_base).quantize(Decimal('0.001'), rounding=ROUND_DOWN) if unit.conversion_to_base > 0 else Decimal('0')
-    return render(request,'guta_detail.html',dict(is_admin=_is_admin(request.user),trip=trip,loads=loads,units=units,expenses=trip.expenses.select_related('recorded_by'),expense_total=total(trip.expenses,'amount'),posted=posted or {}))
+    return render(request,'guta_detail.html',dict(is_admin=_is_admin(request.user),trip=trip,loads=loads,units=units,expenses=trip.expenses.select_related('recorded_by'),expense_total=total(trip.expenses,'amount'),posted=posted or {},removed_loads=trip.pricing_audits.filter(kind='guta_load_removed').select_related('changed_by') if _is_admin(request.user) else []))
 
 
 def _safe_cell(value):
