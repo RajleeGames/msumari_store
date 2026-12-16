@@ -21,8 +21,19 @@ def ensure_admin(user):
         raise PermissionDenied
 
 
+def decimal_text(value):
+    """Exact canonical decimal text for signed review snapshots (no rounding)."""
+    value = Decimal(str(value))
+    if not value.is_finite():
+        raise ValidationError('Invalid numeric value in review snapshot.')
+    if value == 0:
+        return '0'
+    result = format(value, 'f')
+    return result.rstrip('0').rstrip('.') if '.' in result else result
+
+
 def snapshot(unit):
-    return dict(id=unit.pk, name=unit.name, symbol=unit.symbol, conversion=str(unit.conversion_to_base), shop_price=str(unit.selling_price), guta_price=None if unit.guta_selling_price is None else str(unit.guta_selling_price), active=unit.is_active, default=unit.is_default)
+    return dict(id=unit.pk, name=unit.name, symbol=unit.symbol, conversion=decimal_text(unit.conversion_to_base), shop_price=decimal_text(unit.selling_price), guta_price=None if unit.guta_selling_price is None else decimal_text(unit.guta_selling_price), active=unit.is_active, default=unit.is_default)
 
 
 def optional_price(raw):
@@ -177,7 +188,7 @@ def guta_pricing(request):
 
 
 def trip_snapshot(trip):
-    return dict(id=trip.pk,closed_at=trip.closed_at.isoformat() if trip.closed_at else None,lines={str(l.pk):str(l.sales_amount) for l in trip.loads.order_by('pk')},cash=str(trip.cash_sales),mobile=str(trip.mobile_sales),bank=str(trip.bank_sales),counted=str(trip.counted_cash),revenue=str(trip.revenue),expenses=str(trip.expenses_total),opening=str(trip.opening_float),cogs=str(trip.cogs),loss=str(trip.loss_cost),expected=str(trip.expected_cash),difference=str(trip.cash_difference),variance_reason=trip.variance_reason)
+    return dict(id=trip.pk,closed_at=trip.closed_at.isoformat() if trip.closed_at else None,lines={str(l.pk):decimal_text(l.sales_amount) for l in trip.loads.order_by('pk')},cash=decimal_text(trip.cash_sales),mobile=decimal_text(trip.mobile_sales),bank=decimal_text(trip.bank_sales),counted=decimal_text(trip.counted_cash),revenue=decimal_text(trip.revenue),expenses=decimal_text(trip.expenses_total),opening=decimal_text(trip.opening_float),cogs=decimal_text(trip.cogs),loss=decimal_text(trip.loss_cost),expected=decimal_text(trip.expected_cash),difference=decimal_text(trip.cash_difference),variance_reason=trip.variance_reason)
 
 
 def amendment_plan(trip, data):
@@ -186,7 +197,7 @@ def amendment_plan(trip, data):
     for load in trip.loads.all():
         amount=number(data.get(f'amount_{load.pk}'))
         if bool(load.sold_quantity)!=bool(amount): raise ValidationError(f'{load.product.name}: sales amount must match whether stock was sold.')
-        amounts[str(load.pk)]=str(amount)
+        amounts[str(load.pk)]=decimal_text(amount)
     revenue=number(sum((Decimal(v) for v in amounts.values()),Decimal('0')))
     cash,mobile,bank,counted=(number(data.get(k)) for k in ('cash','mobile','bank','counted'))
     if cash+mobile+bank!=revenue: raise ValidationError('Cash, mobile and bank must equal product sales.')
@@ -194,7 +205,7 @@ def amendment_plan(trip, data):
     if expected<0: raise ValidationError('Expenses exceed available cash.')
     number(expected);difference=counted-expected;number(abs(difference))
     variance=label(data.get('variance_reason'),240,required=difference!=0)
-    return dict(lines=amounts,revenue=str(revenue),cash=str(cash),mobile=str(mobile),bank=str(bank),counted=str(counted),expected=str(expected),difference=str(difference),variance_reason=variance,net=str(revenue-trip.cogs-trip.loss_cost-trip.expenses_total))
+    return dict(lines=amounts,revenue=decimal_text(revenue),cash=decimal_text(cash),mobile=decimal_text(mobile),bank=decimal_text(bank),counted=decimal_text(counted),expected=decimal_text(expected),difference=decimal_text(difference),variance_reason=variance,net=decimal_text(revenue-trip.cogs-trip.loss_cost-trip.expenses_total))
 
 
 @transaction.atomic

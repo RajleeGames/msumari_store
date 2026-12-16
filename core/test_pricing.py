@@ -8,7 +8,7 @@ from .models import Category, Product, ProductUnit, StockBatch
 from .guta_models import PricingAudit
 from .services import create_sale
 from .guta_services import start_trip, load_stock, close_trip
-from .pricing import update_unit, unit_token, set_guta_price, trip_snapshot, amendment_plan, apply_amendment
+from .pricing import update_unit, unit_token, set_guta_price, trip_snapshot, amendment_plan, apply_amendment, snapshot, decimal_text
 
 class PricingTests(TestCase):
     def setUp(self):
@@ -59,3 +59,37 @@ class PricingTests(TestCase):
         self.assertContains(self.client.get(reverse('guta_pricing')),'27,000')
         self.assertContains(self.client.get(reverse('guta_detail',args=[self.trip().pk])),'data-price="27000"')
         self.assertContains(self.client.get(reverse('unit_update',args=[self.unit.pk])),'Guta selling price')
+
+    def test_snapshot_exact_numeric_roundtrip(self):
+        before=snapshot(self.unit)
+        self.unit.refresh_from_db()
+        self.assertEqual(before,snapshot(self.unit))
+        for a,b in [('27000','27000.00'),('1','1.000'),('-5','-5.00'),('0','-0.000'),('0.125','0.1250'),('1E+3','1000')]:
+            self.assertEqual(decimal_text(a),decimal_text(b))
+        self.assertNotEqual(decimal_text('1.01'),decimal_text('1.02'))
+
+    def test_real_stale_unit_token_is_rejected(self):
+        review=unit_token(self.unit)
+        ProductUnit.objects.filter(pk=self.unit.pk).update(selling_price=Decimal('25000.01'))
+        with self.assertRaisesMessage(ValidationError,'The record changed'):
+            set_guta_price(self.unit.pk,'27000','Transport',self.admin,review)
+        self.unit.refresh_from_db()
+        self.assertIsNone(self.unit.guta_selling_price)
+        self.assertFalse(PricingAudit.objects.filter(kind='guta_price').exists())
+
+    def test_changed_amendment_preview_and_stale_trip_are_rejected(self):
+        trip=self.trip(); load=load_stock(trip.pk,self.unit.pk,2)
+        trip=close_trip(trip.pk,{load.pk:dict(sold=1,returned=1,amount=25000,reason='')},25000,0,0,25000,'',self.cashier)
+        before=trip_snapshot(trip); trip.refresh_from_db()
+        self.assertEqual(before,trip_snapshot(trip))
+        data={f'amount_{load.pk}':'26000','cash':'26000','mobile':'0','bank':'0','counted':'26000','variance_reason':'','reason':'Corrected receipt','confirm':'yes','token':signing.dumps(before,salt='msumari-guta-amend-v11')}
+        plan=amendment_plan(trip,data)
+        data['preview_token']=signing.dumps(dict(before=before,plan=plan,reason=data['reason']),salt='msumari-guta-plan-v11')
+        changed=dict(data); changed.update({f'amount_{load.pk}':'26100','cash':'26100','counted':'26100'})
+        with self.assertRaisesMessage(ValidationError,'Confirm the exact reviewed changes'):
+            apply_amendment(trip.pk,changed,self.admin)
+        type(trip).objects.filter(pk=trip.pk).update(variance_reason='Changed after preview')
+        with self.assertRaisesMessage(ValidationError,'The record changed'):
+            apply_amendment(trip.pk,data,self.admin)
+        trip.refresh_from_db(); self.assertEqual(trip.revenue,25000)
+        self.assertFalse(PricingAudit.objects.filter(kind='trip_sales').exists())
