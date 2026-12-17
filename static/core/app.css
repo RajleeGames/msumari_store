@@ -3589,3 +3589,30 @@ body.wl-count-print{display:block!important;margin:0!important;padding:0!importa
 .wl-stock-search-meta{margin:10px 0 0;color:var(--muted,#667570);font-size:12px;line-height:1.5}
 @media(max-width:750px){.wl-stock-search-form{grid-template-columns:1fr 1fr}.wl-stock-search-actions{grid-column:1/-1}}
 @media(max-width:480px){.wl-stock-search-form{grid-template-columns:1fr}.wl-stock-search{padding:12px}}
+
+/* MSUMARI QUICK STOCK V12.6 */
+.wl-qstock{padding:0;overflow:visible;font-size:13px}
+.wl-qstock-tools{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.wl-qstock-tools input[type=search]{flex:1;min-width:180px;max-width:420px}
+.wl-qstock-check{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.wl-qstock-note{padding:8px 14px;font-size:12px;line-height:1.5;border-top:1px solid #ddd}
+.wl-qstock-reason{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:12px}
+.wl-qstock-reason input{max-width:420px}
+.wl-qstock-table table{min-width:780px;width:100%;table-layout:auto}
+.wl-qstock-table th,.wl-qstock-table td{padding:8px 10px;vertical-align:middle;font-size:12px}
+.wl-qstock-table th{white-space:nowrap}
+.wl-qstock-table small{display:block;font-size:11px;line-height:1.35;opacity:.85}
+.wl-qstock-name{min-width:140px;max-width:245px;overflow-wrap:anywhere}
+.wl-qstock-current{white-space:nowrap;font-variant-numeric:tabular-nums}
+.wl-qstock-units{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-start}
+.wl-qstock-units label{display:flex;flex-direction:column;gap:2px;width:100px;font-size:11px;font-weight:400}
+.wl-qstock-units label span{overflow-wrap:anywhere}
+.wl-qstock input[type=number]{height:32px;min-height:32px;padding:4px 7px;font-size:13px;width:100%;font-variant-numeric:tabular-nums}
+.wl-qstock-cost{display:block;font-size:11px;margin-top:6px;max-width:260px}
+.wl-qstock-cost input{max-width:140px}
+.wl-qstock [hidden]{display:none!important}
+.wl-qstock-status{max-width:180px;min-width:64px;margin-top:4px;white-space:normal;overflow-wrap:anywhere}
+.wl-qstock-status[data-kind=error]{color:#b42318;opacity:1}
+.wl-qstock-status[data-kind=success]{color:#087b67;opacity:1}
+.wl-qstock-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid #ddd}
+.wl-qstock button:disabled{opacity:.45;cursor:not-allowed}

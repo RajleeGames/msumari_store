@@ -6,7 +6,11 @@ from . import views, guta_views
 
 from . import stock_print
 
+from . import quick_stock
+
 urlpatterns = [
+    path('stock/quick-correction/<int:pk>/save/', quick_stock.quick_stock_save, name='quick_stock_save'),
+    path('stock/quick-correction/', quick_stock.quick_stock, name='quick_stock'),
     path('guta/<int:pk>/print-count/', stock_print.guta_count_print, name='guta_count_print'),
     path('stocktakes/<int:pk>/print-count/', stock_print.stocktake_count_print, name='stocktake_count_print'),
     path('stock/print-count/', stock_print.stock_count_print, name='stock_count_print'),

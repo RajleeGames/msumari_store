@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% load static %}
+{% block page_title %}Quick stock correction{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Quick stock correction</h1><p>Physical shop count · Same order as Print A4</p></div><div class="head-actions"><a class="btn btn-secondary" href="{% url 'stock' %}">Stock control</a><a class="btn btn-secondary" href="{% url 'stock_count_print' %}" target="_blank" rel="noopener">Print A4</a></div></div>
+<section class="card wl-qstock" id="quickStock">
+  {% csrf_token %}
+  <div class="wl-qstock-tools">
+    <input type="search" id="qsSearch" class="form-control" placeholder="Search product or category…" aria-label="Search product or category" autocomplete="off">
+    <label class="wl-qstock-check"><input type="checkbox" id="qsPending"> Unsaved only</label>
+    <span id="qsSummary" role="status">{{ rows|length }} products</span>
+  </div>
+  <div class="wl-qstock-note">Enter the actual shop quantity in any unit, or combine cartons and loose pieces. Blank means untouched; enter <strong>0</strong> for empty stock. Do not count goods out on Guta trips. Pause sales, purchases and stock movements while correcting.</div>
+  <label class="wl-qstock-reason">Reason <input id="qsReason" class="form-control" maxlength="100" value="Physical stock count"></label>
+  <div class="table-wrap wl-qstock-table"><table><thead><tr><th>No.</th><th>Product</th><th>Current stock</th><th>Physical count (enter actual)</th><th>New base total</th><th>Action</th></tr></thead><tbody>
+    {% for row in rows %}<tr data-qs-row data-url="{% url 'quick_stock_save' row.product.pk %}" data-token="{{ row.token }}" data-current="{{ row.current }}" data-cost="{{ row.cost }}" data-base="{{ row.product.base_unit }}" data-search="{{ row.product.name }} {{ row.product.category.name }}">
+      <td>{{ forloop.counter }}</td><td class="wl-qstock-name">{{ row.product.name }}<small>{{ row.product.category.name }}</small></td>
+      <td class="wl-qstock-current"><span data-qs-current>{{ row.current }}</span> <small>{{ row.product.base_unit }}</small></td>
+      <td><div class="wl-qstock-units">{% for unit in row.units %}<label title="1 {{ unit.label }} = {{ unit.factor }} {{ row.product.base_unit }}"><span>{{ unit.label }}</span><input class="form-control" type="number" min="0" step="0.001" inputmode="decimal" data-qs-count="{{ unit.id }}" data-factor="{{ unit.factor }}" placeholder="{% if forloop.first %}{{ row.current }}{% else %}—{% endif %}" aria-label="{{ row.product.name }} — {{ unit.label }}">{% if not forloop.first %}<small>× {{ unit.factor }} {{ row.product.base_unit }}</small>{% endif %}</label>{% endfor %}</div>
+        <label class="wl-qstock-cost" data-qs-cost-wrap hidden>Buying cost / {{ row.product.base_unit }} (TZS, required only for increase if unknown)<input class="form-control" type="number" min="0" step="0.000001" data-qs-cost placeholder="Verified cost"></label>
+      </td><td><span data-qs-total>—</span> <small>{{ row.product.base_unit }}</small><small data-qs-diff></small></td>
+      <td><button type="button" class="btn btn-secondary btn-sm" data-qs-save disabled>Save</button><small class="wl-qstock-status" data-qs-status role="status"></small></td>
+    </tr>{% empty %}<tr><td colspan="6">No products to count.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="wl-qstock-footer"><span id="qsFooter" role="status">Only entered counts will be saved.</span><button type="button" class="btn btn-primary" id="qsSaveAll" disabled>Save all changed rows</button></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'core/quick_stock.js' %}?v=20261217-v12-6" defer></script>{% endblock %}
